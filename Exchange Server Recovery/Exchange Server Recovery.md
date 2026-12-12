@@ -4,6 +4,12 @@
     
 # Восстановление Exchange Server 2019 после утраты EDGE и MAIL-1
 
+![Exchange Server](https://img.shields.io/badge/Exchange-Server_2019-0078D4?style=for-the-badge&logo=microsoft-exchange&logoColor=white)
+![Windows Server](https://img.shields.io/badge/Windows-Server-0078D4?style=for-the-badge&logo=windows&logoColor=white)
+![PowerShell](https://img.shields.io/badge/PowerShell-Automation-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
+![DAG](https://img.shields.io/badge/DAG-Database_Group-2E8B57?style=for-the-badge)
+![Recovery](https://img.shields.io/badge/Recovery-Exchange-orange?style=for-the-badge)
+
 </div>
 
 ## 📘 О документе
@@ -29,16 +35,6 @@
 Материал построен в строгой последовательности выполнения работ. Для каждого этапа приведены необходимые команды PowerShell, проверки состояния компонентов, ожидаемые результаты и действия при отклонениях от штатного состояния.
 
 **Результатом выполнения описанной процедуры** является восстановленная конфигурация Exchange Server 2019 CU15 с двумя серверами почтовых ящиков в DAG, работоспособным пограничным транспортным сервером EDGE, здоровыми копиями баз данных и проверенной отправкой и получением почты.
-
-<div align="center">
-
-![Exchange Server](https://img.shields.io/badge/Exchange-Server_2019-0078D4?style=for-the-badge&logo=microsoft-exchange&logoColor=white)
-![Windows Server](https://img.shields.io/badge/Windows-Server-0078D4?style=for-the-badge&logo=windows&logoColor=white)
-![PowerShell](https://img.shields.io/badge/PowerShell-Automation-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
-![DAG](https://img.shields.io/badge/DAG-Database_Group-2E8B57?style=for-the-badge)
-![Recovery](https://img.shields.io/badge/Recovery-Exchange-orange?style=for-the-badge)
-
-</div>
 
 <details>
 <summary><strong>Содержание</strong></summary>
