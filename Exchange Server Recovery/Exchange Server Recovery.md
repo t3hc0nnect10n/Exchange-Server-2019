@@ -131,9 +131,11 @@
 Организация работает на Exchange Server 2019 CU14.
 
 Состояние DAG на момент начала работ: DAG01 существует, SANDBOX-MAIL-1 числится недоступным членом, копии баз данных есть только на MAIL-2.
+
 ---
 ### 1.1. Почему восстановление на CU14 невозможно
 ---
+
 Попытка выполнить Setup.exe `/m:RecoverServer` с носителем CU14 завершается ошибкой на этапе роли клиентского доступа.
 
 ```powershell
@@ -151,16 +153,20 @@ ExtendedProtectionTokenCheckingMode. Допустимые значения: None
 
 Ключи `/DoNotEnableEP` и `/DoNotEnableEP_FEEndpoints` данную ошибку не обходят.
 Проверены оба варианта и их комбинация: ошибка сохраняется, так как переменная формируется внутри установщика и не зависит от этих ключей.
+
 ---
 ### 1.2. Два допустимых пути восстановления
 ---
+
 | Путь | Суть | Требуется | Ограничение |
 |---|---|---|---|
 | A. Официальный по KB Microsoft | RecoverServer на носителе CU13, затем обновление до CU14 | Носитель CU13 | Носитель CU13 часто недоступен в Центре загрузок и VLSC |
 | B. Через CU15 | Обновить организацию до CU15, затем RecoverServer на CU15 | Носитель CU15 | Требуется окно обслуживания на обновление всех серверов |
+
 ---
 ### 1.3. Путь A (по официальному KB)
 ---
+
 1. Скачать носитель CU13.
 2. Подготовить машину с теми же характеристиками, что у утраченного сервера (см. раздел 7.1).
 3. Установить предусловия CU13.
@@ -182,13 +188,17 @@ Setup.exe /m:RecoverServer /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 ```powershell
 Setup.exe /m:upgrade /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 ```
+
 ---
 ### 1.4. Путь B (применён в данном сценарии)
 ---
+
 Организация обновляется до CU15, затем SANDBOX-MAIL-1 восстанавливается с носителя CU15. Порядок строгий: подготовка DAG, обновление MAIL-2, восстановление EDGE, проверка почты, восстановление SANDBOX-MAIL-1, возврат в DAG.
+
 ---
 ### 1.5. Официальные источники и перечень файлов
 ---
+
 Основная статья по обновлению Exchange до последнего накопительного пакета обновления:
 
 - [Обновление Exchange до последнего накопительного пакета обновления](https://learn.microsoft.com/ru-ru/exchange/plan-and-deploy/install-cumulative-updates)
@@ -325,20 +335,26 @@ Setup.exe /m:upgrade /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 4. Проверка работоспособности почты и EdgeSync.
 5. Восстановление SANDBOX-MAIL-1 с носителя CU15 и установка SU.
 6. Переподписка EDGE, возврат SANDBOX-MAIL-1 в DAG, копии баз, распределение активных копий, сертификаты.
+
 ---
 ### 2.2. Подготовка каждого сервера перед установкой CU
 ---
+
 Последовательность одинаковая для любого сервера: обновления Windows, перезагрузка, проверка предусловий, подготовка AD, установка CU, перезагрузка, установка SU, перезагрузка, проверка версии файлов, запуск служб при необходимости.
+
 ---
 ### 2.3. Режим обслуживания
 ---
+
 | Состояние DAG | Maintenance mode |
 |---|---|
 | DAG рабочий, два и более серверов с копиями баз | Обязателен перед обновлением каждого участника |
 | DAG развален, один сервер, копий нет | Не требуется, достаточно окна обслуживания |
+
 ---
 ### 2.4. Extended Protection и SSL offloading
 ---
+
 Начиная с CU14 Setup включает Windows Extended Protection. Проверить готовность до обновления.
 
 ```powershell
@@ -472,9 +488,11 @@ Resolve-DnsName mail.cmdlets.ru
 
 Перед обновлением сервера почтовых ящиков из DAG необходимо удалить недоступного члена (SANDBOX-MAIL-1) и его копии баз данных.
 Иначе группа доступности находится в разбитом состоянии, а обновление выполняется при несуществующем участнике.
+
 ---
 ### 3.1. Зафиксировать текущее состояние
 ---
+
 Где выполнять: на MAIL-2.
 
 Цель: зафиксировать конфигурацию DAG до начала работ, чтобы точно определить, что подлежит удалению, и сохранить снимок состояния для протокола и последующего сравнения.
@@ -539,9 +557,11 @@ Start-Service ClusSvc -ErrorAction SilentlyContinue
 
 > [!IMPORTANT]
 > Переходить к следующему шагу только после того, как зафиксировано состояние и определено, требуется ли удаление копий и вывод сервера из DAG.
+
 ---
 ### 3.2. Удалить копии баз данных на недоступном сервере
 ---
+
 ```powershell
 Remove-MailboxDatabaseCopy -Identity DB_HDD_1\SANDBOX-SANDBOX-MAIL-1 -Confirm:$false
 Remove-MailboxDatabaseCopy -Identity DB_HDD_2\SANDBOX-SANDBOX-MAIL-1 -Confirm:$false
@@ -549,9 +569,11 @@ Get-MailboxDatabase -Status | ft Name, Servers
 ```
 > [!NOTE]
 > Предупреждения об ошибках `RPC` и доступе к реестру ожидаемы, так как сервер недоступен. Главное, чтобы копия исчезла из конфигурации.
+
 ---
 ### 3.3. Вывести сервер из DAG и удалить узел из кластера
 ---
+
 ```powershell
 Remove-DatabaseAvailabilityGroupServer -Identity DAG01 -MailboxServer SANDBOX-SANDBOX-MAIL-1 -ConfigurationOnly -Confirm:$false
 Remove-ClusterNode -Name SANDBOX-SANDBOX-MAIL-1 -Force -ErrorAction SilentlyContinue
@@ -726,9 +748,11 @@ Get-Service MSExchangeIS, MSExchangeRPC, MSExchangeServiceHost, MSExchangeTransp
 > [!IMPORTANT]
 > Переходить к следующему шагу только при соответствии состояния ожидаемым значениям.
 > Снимок состояния сохранить: он понадобится для сравнения после установки и для протокола работ.
+
 ---
 ### 4.2. Обновления Windows
 ---
+
 Цель: привести операционную систему к актуальному уровню до установки CU. Setup проверяет версии системных файлов и компонентов, при устаревшей ОС возможны ошибки на этапе анализа предусловий.
 
 Порядок:
@@ -778,9 +802,11 @@ Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name 
 - Список Get-HotFix не содержит свежих обновлений. Повторить поиск обновлений в центре обновления Windows и установить найденные.
 
 Не запускать установку CU при наличии значения `PendingFileRenameOperations`: Setup остановится с ошибкой об ожидающей перезагрузке.
+
 ---
 ### 4.3. Проверка предусловий
 ---
+
 Цель: убедиться, что установлены компоненты, требуемые CU15, и достаточно дискового пространства.
 
 ```powershell
@@ -815,13 +841,17 @@ $freeGB = [math]::Round($d.FreeSpace / 1GB, 2)
 
 > [!IMPORTANT]
 > Переходить к подготовке Active Directory и установке CU только при соответствии всем ожидаемым значениям.
+
 ---
 ### 4.4. Проверка Extended Protection и SSL offloading
 ---
+
 Выполнить проверки из раздела 2.4 для MAIL-2 и сохранить значения, чтобы после установки сверить их повторно.
+
 ---
 ### 4.5. Подготовка Active Directory
 ---
+
 Для CU15 изменения схемы не требуются, изменения конфигурации AD требуются.
 Подготовку выполнить с носителя CU15 из командной строки от администратора под учетной записью с правами Enterprise Admins.
 
@@ -834,9 +864,11 @@ Setup.exe /PrepareAD /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 ```powershell
 Get-ADObject -Identity "CN=Microsoft Exchange,CN=Services,CN=Configuration,DC=bit,DC=local" -Properties objectVersion, msExchProductID | fl objectVersion, msExchProductID
 ```
+
 ---
 ### 4.6. Убедиться, что очереди пусты и нет ошибок доставки
 ---
+
 Цель: убедиться, что транспорт работает штатно и на сервере нет застрявших сообщений до начала обновления. 
 Останавливать почту для этой проверки не требуется: в нормальном режиме очереди пусты, сообщения проходят через сервер за секунды.
 
@@ -876,9 +908,11 @@ Test-NetConnection SANDBOX-EDGE.bit.local -Port 25
 > Во время установки CU служба MSExchangeTransport останавливается, поэтому почта временно не обрабатывается.
 > Это ожидаемо и планируется как окно обслуживания.
 > После установки и запуска служб накопившиеся сообщения доставляются автоматически.
+
 ---
 ### 4.7. Установка CU15
 ---
+
 Запускать из командной строки, не из PowerShell. Окно консоли должно быть широким, не менее 200 символов.
 Установка выполняется с носителя CU15 **ExchangeServer2019-x64-cu15.iso**, смонтированного как диск.
 
@@ -890,9 +924,11 @@ Setup.exe /mode:Upgrade /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 
 > [!IMPORTANT]
 > Параметр `/Role` для операции Upgrade недопустим. Для обновления существующего сервера достаточно `/mode:Upgrade`.
+
 ---
 ### 4.8. Проверка после установки
 ---
+
 Перезагрузить сервер после завершения установки CU15, затем выполнить проверки.
 
 ```powershell
@@ -938,9 +974,11 @@ Get-Queue | ft Identity, NextHopDomain, Status, MessageCount, LastError -AutoSiz
 
 > [!IMPORTANT]
 > Переходить к установке SU (раздел 4.9) только после успешного прохождения всех проверок.
+
 ---
 ### 4.9. Установка обновления безопасности SU
 ---
+
 Обновление безопасности KB5066367 для Exchange Server 2019 CU15. Описание и файл обновления:
 
 > [Security update for Microsoft Exchange Server 2019 CU15 (KB5066367)](https://support.microsoft.com/en-us/servicing/exchange/server/hotfix/2025/description-of-the-security-update-for-microsoft-exchange-server-2019-cu15-october-14-2025-kb5066367)
@@ -963,9 +1001,11 @@ Test-ServiceHealth
 
 > [!NOTE]
 > Ожидается FileVersion вида 15.02.1748.039.
+
 ---
 ### 4.10. Проверка версии после установки SU
 ---
+
 Проверить фактическую версию файлов Exchange и состояние служб.
 
 ```powershell
@@ -1011,9 +1051,11 @@ Get-EventLog -LogName Application -Newest 30 | Where-Object { $_.EntryType -eq "
 
 > [!IMPORTANT]
 > Следующий шаг выполнять только при `FileVersion` равном `15.02.1748.039` и успешном тесте состояния служб.
+
 ---
 ### 4.11. Запуск служб при необходимости
 ---
+
 После установки CU или SU службы могут не запускаться автоматически. Проверить `StartType` и запустить вручную в правильном порядке.
 
 ```powershell
@@ -1141,26 +1183,32 @@ Test-ServiceHealth
   Установка выполняется поверх текущей версии, настройки сервера сохраняются, дополнительно требуется проверка подписки и синхронизации.
 
 Носитель во всех случаях один: **ExchangeServer2019-x64-cu15.iso**
+
 ---
 ### 5.1. Установка CU15 на EDGE
 ---
+
 Применяется, если виртуальная машина EDGE утрачена.
 
 Edge Transport не поддерживает режим восстановления /m:RecoverServer. Сервер устанавливается с нуля, объект сервера в конфигурации Exchange создается подпиской EdgeSync.
 
 Edge Transport не вводится в домен. Он использует внутренний DNS, но остается в рабочей группе.
+
 ---
 #### 5.1.1. Создание виртуальной машины
 ---
+
 Создать виртуальную машину:
 
 - ОС: Windows Server 2019 Standard x64;
 - Имя: SANDBOX-EDGE;
 - IP-адрес: статический, например 10.1.33.25;
 - DNS-сервер: внутренний контроллер домена, например 10.1.33.22.
+
 ---
 #### 5.1.2. Настройка DNS-суффикса
 ---
+
 До установки Exchange задать первичный DNS-суффикс компьютера: System Properties, Computer Name, Change, More, Primary DNS suffix, значение bit.local. Либо через реестр.
 
 ```powershell
@@ -1183,9 +1231,11 @@ ipconfig /all
 > На практике это проявлялось ошибкой «Сервер LDAP недоступен» и циклическим падением службы **MSExchangeEdgeCredential**, что привело к пересозданию виртуальной машины.
 > Поэтому DNS-суффикс проверяется до установки роли Edge Transport, а не после. 
 > Изменение суффикса на уже установленном Exchange приводит к рассинхронизации объекта сервера в AD и локального экземпляра ADAM, и устраняется только переустановкой сервера.
+
 ---
 #### 5.1.3. Обновления Windows
 ---
+
 Цель: привести операционную систему к актуальному уровню до установки CU.
 
 1. Открыть центр обновления Windows и установить все доступные обновления.
@@ -1209,9 +1259,11 @@ reg export "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager" C:\Backup-Ses
 Remove-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -Force
 Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -ErrorAction SilentlyContinue
 ```
+
 ---
 #### 5.1.4. Установка компонентов
 ---
+
 Требуемые компоненты:
 
 - [Поддерживаемые версии .NET Framework](https://learn.microsoft.com/ru-ru/exchange/plan-and-deploy/supportability-matrix#net-framework)
@@ -1244,9 +1296,11 @@ $freeGB = [math]::Round($d.FreeSpace / 1GB, 2)
 
 > [!NOTE]
 > Ожидается .NET 4.8 или выше, Visual C++ 2012 и 2013, ADLDS в состоянии `Installed`, поле `ДостаточноДляCU` равно `Да`.
+
 ---
 #### 5.1.5. Установка роли Edge Transport
 ---
+
 Запускать из командной строки от администратора, из каталога с носителем CU15.
 
 ```powershell
@@ -1256,9 +1310,11 @@ Setup.exe /mode:Install /Role:EdgeTransport /IAcceptExchangeServerLicenseTerms_D
 
 > [!NOTE]
 > По завершении перезагрузить сервер.
+
 ---
 #### 5.1.6. Запуск служб
 ---
+
 Если службы Edge после установки не запускаются автоматически. Запустить вручную в указанном порядке.
 
 ```powershell
@@ -1279,9 +1335,11 @@ hostname
 [System.Net.Dns]::GetHostByName($env:COMPUTERNAME).HostName
 nltest /sc_verify:bit.local
 ```
+
 ---
 #### 5.1.7. Установка обновления безопасности SU
 ---
+
 Обновление безопасности KB5066367 для Exchange Server 2019 CU15. Описание и файл обновления:
 
 > [Security update for Microsoft Exchange Server 2019 CU15 (KB5066367)](https://support.microsoft.com/en-us/servicing/exchange/server/hotfix/2025/description-of-the-security-update-for-microsoft-exchange-server-2019-cu15-october-14-2025-kb5066367)
@@ -1307,9 +1365,11 @@ Get-Command ExSetup.exe | ForEach-Object { $_.FileVersionInfo.FileVersion }
 
 > [!NOTE]
 > Ожидается FileVersion вида 15.02.1748.039 и `RequiredServicesRunning` равное `True`.
+
 ---
 #### 5.1.8. Установка сертификата
 ---
+
 Импортировать PFX-сертификат в хранилище «Доверенные корневые центры сертификации» локального компьютера: **certlm.msc**, Доверенные корневые центры сертификации, Сертификаты, Импорт, выбрать PFX, указать пароль.
 
 ```powershell
@@ -1338,9 +1398,11 @@ $cert | fl Subject, Thumbprint
 $cert.Extensions | Where-Object {$_.Oid.Value -eq "2.5.29.17"} | ForEach-Object { "SAN: " + $_.Format($false) }
 $tcp.Close()
 ```
+
 ---
 #### 5.1.9. Создание подписки EdgeSync
 ---
+
 На Edge сформировать файл подписки.
 
 ```powershell
@@ -1355,9 +1417,11 @@ New-EdgeSubscription -FileName "C:\EdgeSubscription.xml"
 New-EdgeSubscription -FileData ([byte[]]$(Get-Content -Path "C:\EdgeSubscription.xml" -Encoding Byte -ReadCount 0)) -Site "Default-First-Site-Name"
 Get-EdgeSubscription | fl Name, Domain
 ```
+
 ---
 #### 5.1.10. Запуск и проверка синхронизации
 ---
+
 ```powershell
 Start-EdgeSynchronization
 Start-Sleep -Seconds 60
@@ -1423,9 +1487,11 @@ Get-ChildItem "C:\Program Files\Microsoft\Exchange Server\V15\TransportRoles\Log
 ```
 
 Если в журнале за текущий период ошибок нет, а статус `TransportServerStatus` остается `NotSynchronized` при остальных `Synchronized` компонентах, состояние считается допустимым: локальные параметры транспорта Edge не участвуют в обмене почтой, доставка сообщений работает штатно.
+
 ---
 #### 5.1.11. Установка Exchange DKIM Signer
 ---
+
 [Exchange DKIM Signer](https://github.com/Pro/dkim-exchange/releases) устанавливается после установки роли Edge Transport и обновления безопасности, до проверки почты.
 
 
@@ -1501,9 +1567,11 @@ Restart-Service MSExchangeTransport
 ```
 
 Пока публичная запись не обновилась, письма подписываются ключом, которого нет в DNS, и проверка DKIM у получателей завершается неудачей.
+
 ---
 #### 5.1.12. Проверка работоспособности
 ---
+
 ```powershell
 Get-TransportAgent | ft Identity, Enabled, Priority
 Send-MailMessage -To "<внешний-адрес>" -From "<внутренний-адрес>" -Subject "Test outbound" -Body "Test" -Encoding UTF8 -SmtpServer SANDBOX-MAIL-2
@@ -1527,15 +1595,19 @@ Send-MailMessage -To "check-auth@verifier.port25.com" -From "<внутренни
 ```
 
 Ожидается dkim=pass при проверке в отчете или в заголовках письма. Проверка LDAPS и синхронизации выполняется командами из 5.1.10.
+
 ---
 ### 5.2. Обновление до CU15 на EDGE
 ---
+
 Применяется, если сервер EDGE существует и работает на предыдущем накопительном пакете.
 Установка выполняется поверх текущей версии, удаление роли не требуется.
 Параметр `/Role` для операции `Upgrade` не указывается.
+
 ---
 #### 5.2.1. Обновления Windows
 ---
+
 Цель: привести операционную систему к актуальному уровню до установки CU.
 
 1. Открыть центр обновления Windows и установить все доступные обновления.
@@ -1556,9 +1628,11 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\
 reg export "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager" C:\Backup-SessionManager.reg /y
 Remove-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -Force
 ```
+
 ---
 #### 5.2.2. Проверка состояния перед обновлением
 ---
+
 ```powershell
 Get-ExchangeServer | ft Name, ServerRole, AdminDisplayVersion
 Test-ServiceHealth
@@ -1577,9 +1651,11 @@ Start-Sleep -Seconds 10
 Start-Service MSExchangeTransportLogSearch
 Test-ServiceHealth
 ```
+
 ---
 #### 5.2.3. Установка CU15
 ---
+
 Запускать из командной строки, не из PowerShell. Окно консоли должно быть широким, не менее 200 символов.
 Установка выполняется с носителя CU15 **ExchangeServer2019-x64-cu15.iso**, смонтированного как диск.
 
@@ -1591,9 +1667,11 @@ Setup.exe /mode:Upgrade /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 
 > [!IMPORTANT]
 > Параметр `/Role` для операции Upgrade недопустим. Для обновления существующего сервера достаточно `/mode:Upgrade`.
+
 ---
 #### 5.2.4. Запуск служб
 ---
+
 Если службы после обновления не запускаются автоматически.
 
 ```powershell
@@ -1604,9 +1682,11 @@ Start-Sleep -Seconds 10
 Start-Service MSExchangeTransportLogSearch
 Test-ServiceHealth
 ```
+
 ---
 #### 5.2.5. Установка обновления безопасности SU
 ---
+
 ЗОбновление безопасности KB5066367 для Exchange Server 2019 CU15. Описание и файл обновления:
 
 > [Security update for Microsoft Exchange Server 2019 CU15 (KB5066367)](https://support.microsoft.com/en-us/servicing/exchange/server/hotfix/2025/description-of-the-security-update-for-microsoft-exchange-server-2019-cu15-october-14-2025-kb5066367)
@@ -1636,9 +1716,11 @@ Start-Sleep -Seconds 10
 Start-Service MSExchangeTransportLogSearch
 Test-ServiceHealth
 ```
+
 ---
 #### 5.2.6. Проверка версии
 ---
+
 ```powershell
 Get-Command ExSetup.exe | ForEach-Object { $_.FileVersionInfo.FileVersion }
 Get-ExchangeServer | ft Name, ServerRole, AdminDisplayVersion
@@ -1662,9 +1744,11 @@ Get-Service MSExchangeTransport | ft Name, Status, StartType
 ```
 
 При проявлении проблемы применить временное решение из статьи и предусмотреть установку исправления после его выпуска Microsoft.
+
 ---
 #### 5.2.7. Проверка и исправление serialNumber в AD
 ---
+
 Значение serialNumber объекта EDGE в AD при обновлении не изменяется автоматически, его задают вручную по образцу сервера почтовых ящиков.
 
 ```powershell
@@ -1678,9 +1762,11 @@ Set-ADObject -Identity $dnEdge -Replace @{ serialNumber = "$($sn)" }
 # Проверить
 Get-ADObject -Identity $dnEdge -Properties serialNumber | fl serialNumber
 ```
+
 ---
 #### 5.2.8. Проверка подписки и синхронизации
 ---
+
 ```powershell
 Get-EdgeSubscription | fl Name, Domain, IsValid
 Start-EdgeSynchronization
@@ -1692,9 +1778,11 @@ Get-SendConnector | ft Name, AddressSpaces, SourceTransportServers, Enabled
 Если `CredentialRecords` равно 0 и в журнале ошибка о неверных учетных данных, подписку пересоздать по 5.1.9, затем перезагрузить Edge и повторить синхронизацию.
 
 Статус `TransportServerStatus` становится `Synchronized` только после перезагрузки Edge. Если в журнале EdgeSync ошибок нет, а статус остается `NotSynchronized`, состояние считается допустимым.
+
 ---
 ### 5.3. Диагностика типовых проблем этапа EDGE
 ---
+
 | Симптом | Причина | Решение |
 |---|---|---|
 | New-EdgeSubscription FileName: внутри организации нельзя задавать FileName | Edge считает себя частью организации, остаточный объект или ADAM | Удалить подписку на Mailbox, перезапустить ADAM_MSExchange, при неудаче переустановить Edge |
@@ -1707,9 +1795,11 @@ Get-SendConnector | ft Name, AddressSpaces, SourceTransportServers, Enabled
 | serialNumber EDGE в AD не обновляется | Особенность EDGE | Задать вручную по образцу сервера почтовых ящиков |
 | DKIM подпись нестабильна | Агент DKIM Signer стоит первым по приоритету | Переставить агент в конец списка приоритетов, перезапустить транспорт |
 | Службы не запускаются после установки или обновления | Службы остановлены установщиком или изменен StartType | Запустить вручную в порядке EdgeCredential, Transport, TransportLogSearch, проверить StartType |
+
 ---
 ### 5.4. Чек-лист этапа EDGE
 ---
+
 - [ ] Выбран вариант: установка с нуля (5.1) или обновление существующего сервера (5.2)
 - [ ] DNS-суффикс Edge равен bit.local, FQDN SANDBOX-EDGE.bit.local
 - [ ] Обновления Windows установлены, перезагрузка выполнена
@@ -1852,9 +1942,11 @@ New-EdgeSubscription -FileData ([byte[]]$(Get-Content -Path "C:\EdgeSubscription
 ```
 > [!IMPORTANT]
 > Обязательно перезагрузить EDGE, запустить службы, затем выполнить синхронизацию.
+
 ---
 ### 6.2. Проверка приоритета агента DKIM
 ---
+
 Агент подписи DKIM должен выполняться последним, иначе подпись может нарушаться последующими агентами транспорта.
 
 ```powershell
@@ -1871,9 +1963,11 @@ Disable-TransportAgent -Identity "Exchange DkimSigner" -Confirm:$false
 Enable-TransportAgent -Identity "Exchange DkimSigner"
 Restart-Service MSExchangeTransport
 ```
+
 ---
 ### 6.3. Тест почты и подписи
 ---
+
 ```powershell
 Send-MailMessage -To "<внешний-адрес>" -From "<внутренний-адрес>" -Subject "Post CU15" -Body "Test" -SmtpServer SANDBOX-MAIL-2
 Get-MessageTrackingLog -Start (Get-Date).AddMinutes(-5) | ft Timestamp, EventId, Recipients, MessageSubject, RecipientStatus
@@ -2020,9 +2114,11 @@ Get-Partition | Select-Object DiskNumber, PartitionNumber, DriveLetter, @{n='Siz
 > [!IMPORTANT]
 > Почему это принципиально: конфигурация в объекте сервера в AD содержит пути к базам данных, журналам транспорта, поиска и мониторинга.
 > Если на новой машине нет тома с теми же буквами и разметкой, восстановленная конфигурация будет ссылаться на несуществующие пути.
+
 ---
 ### 7.2. Обновления Windows и проверка перезагрузки
 ---
+
 Цель: привести операционную систему к актуальному уровню до установки CU. Setup проверяет версии системных файлов и компонентов, при устаревшей ОС возможны ошибки на этапе анализа предусловий.
 
 Порядок:
@@ -2072,9 +2168,11 @@ Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name 
 - Список Get-HotFix не содержит свежих обновлений. Повторить поиск обновлений в центре обновления Windows и установить найденные.
 
 Не запускать установку CU при наличии значения PendingFileRenameOperations: Setup остановится с ошибкой об ожидающей перезагрузке.
+
 ---
 ### 7.3. Проверка имени, FQDN и доверия
 ---
+
 ```powershell
 hostname
 [System.Net.Dns]::GetHostByName($env:COMPUTERNAME).HostName
@@ -2090,9 +2188,11 @@ nltest /sc_verify:bit.local
 ```
 
 Ожидается `NERR_Success`.
+
 ---
 ### 7.4. Проверка watermark и остатков Search Foundation
 ---
+
 Watermark записывается Setup при незавершенной установке роли и блокирует повторный запуск с ошибкой InstallWatermark («во время установки роли ранее произошел сбой»).
 
 Проверить watermark по всем ролям.
@@ -2136,9 +2236,11 @@ if (Test-Path $data) {
 }
 Test-Path $data
 ```
+
 ---
 ### 7.5. Подготовка объекта сервера в AD
 ---
+
 ```powershell
 $dnM1 = "CN=SANDBOX-SANDBOX-MAIL-1,CN=Servers,CN=Exchange Administrative Group (FYDIBOHF23SPDLT),CN=Administrative Groups,CN=BitOrg,CN=Microsoft Exchange,CN=Services,CN=Configuration,DC=bit,DC=local"
 $dnM2 = "CN=SANDBOX-MAIL-2,CN=Servers,CN=Exchange Administrative Group (FYDIBOHF23SPDLT),CN=Administrative Groups,CN=BitOrg,CN=Microsoft Exchange,CN=Services,CN=Configuration,DC=bit,DC=local"
@@ -2152,9 +2254,11 @@ Get-ADObject -Identity $dnM1 -Properties serialNumber, msExchCurrentServerRoles,
 ```
 
 Значение `serialNumber` берется с обновленного MAIL-2. Атрибут `msExchInstallWatermark` должен отсутствовать или быть пустым.
+
 ---
 ### 7.6. Повторная проверка DAG
 ---
+
 Перед восстановлением убедиться, что SANDBOX-MAIL-1 не числится в DAG и копий баз на нем нет.
 Если после отката снапшота контроллера домена состояние вернулось, повторить процедуру из раздела 3.
 
@@ -2163,9 +2267,11 @@ Get-DatabaseAvailabilityGroup DAG01 | fl Name, Servers
 Get-ClusterNode | ft Name, State
 Get-MailboxDatabase -Status | ft Name, Servers
 ```
+
 ---
 ### 7.7. Снять подписку EDGE перед восстановлением
 ---
+
 Где выполнять: на MAIL-2, в Exchange Management Shell.
 
 Это обязательный шаг. При наличии подписки EDGE установка на SANDBOX-MAIL-1 завершается ошибкой о внутреннем сертификате транспорта: Setup исправляет сертификат в AD, но выбрасывает исключение, так как Edge после этого требует переподписки. Пока подписка существует, ошибка повторяется на каждой попытке.
@@ -2186,9 +2292,11 @@ Get-EdgeSubscription
 - коннекторы EdgeSync удаляются;
 - внешняя почта через Edge продолжает идти, так как Edge уже получил конфигурацию ранее;
 - после восстановления SANDBOX-MAIL-1 подписка создается заново по разделу 8.1.
+
 ---
 ### 7.8. Запуск восстановления 
 ---
+
 Запускать из командной строки. Параметр `/RecoverServer` для восстановления.
 Установка выполняется с носителя CU15 **ExchangeServer2019-x64-cu15.iso**, смонтированного как диск.
 
@@ -2198,9 +2306,11 @@ Setup.exe /m:RecoverServer /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 ```
 
 Носитель CU15. Ключи `/DoNotEnableEP` не требуются.
+
 ---
 ### 7.9. Проверка после установки
 ---
+
 Где выполнять: на SANDBOX-MAIL-1.
 
 Перезагрузить сервер после завершения установки, затем выполнить проверки.
@@ -2254,9 +2364,11 @@ Mount-Database -Identity DB_HDD_2 -ErrorAction SilentlyContinue
 
 > [!IMPORTANT]
 > Переходить к установке SU (раздел 7.10) только после успешного прохождения всех проверок.
+
 ---
 ### 7.10. Установка SU
 ---
+
 Обновление безопасности KB5066367 для Exchange Server 2019 CU15. Описание и файл обновления:
 
 > [Security update for Microsoft Exchange Server 2019 CU15 (KB5066367)](https://support.microsoft.com/en-us/servicing/exchange/server/hotfix/2025/description-of-the-security-update-for-microsoft-exchange-server-2019-cu15-october-14-2025-kb5066367)
@@ -2279,25 +2391,31 @@ Test-ServiceHealth
 
 > [!NOTE]
 > Ожидается FileVersion вида 15.02.1748.039.
+
 ---
 ### 7.11. Запуск служб после установки
 ---
+
 Где выполнять: на SANDBOX-MAIL-1.
 
 После установки CU или SU службы Exchange могут оставаться остановленными, а тип запуска — измененным. 
 Это штатное поведение установщика. Службы запускаются вручную в строгом порядке, так как часть из них зависит от других:
 - без службы `ServiceHost` не поднимаются остальные, без `Information Store` не работают `RPC`, `Delivery` и `Submission`.
+
 ---
 #### 7.11.1. Зафиксировать текущее состояние
 ---
+
 ```powershell
 Get-Service MSExchangeIS, MSExchangeRPC, MSExchangeServiceHost, MSExchangeDelivery, MSExchangeSubmission, MSExchangeThrottling, MSExchangeMailboxReplication, MSExchangeTransport, MSExchangeTransportLogSearch, MSExchangeEdgeSync | ft Name, Status, StartType
 ```
 
 Ожидается, что часть служб находится в состоянии `Stopped`, а тип запуска может быть `Manual` или `Disabled`.
+
 ---
 #### 7.11.2. Установить автоматический тип запуска
 ---
+
 ```powershell
 'MSExchangeADTopology','MSExchangeServiceHost','MSExchangeIS','MSExchangeRPC','MSExchangeDelivery','MSExchangeSubmission','MSExchangeThrottling','MSExchangeMailboxReplication','MSExchangeTransport','MSExchangeTransportLogSearch','MSExchangeRepl','MSExchangeMailboxAssistants' | ForEach-Object { Set-Service -Name $_ -StartupType Automatic -ErrorAction SilentlyContinue }
 ```
@@ -2310,9 +2428,11 @@ Get-Service MSExchangeADTopology, MSExchangeServiceHost, MSExchangeIS, MSExchang
 
 > [!NOTE]
 > Ожидается `Automatic` для всех перечисленных служб.
+
 ---
 #### 7.11.3. Запустить службы в требуемом порядке
 ---
+
 Порядок запуска определяется зависимостями. Служба ServiceHost отдает конфигурацию остальным службам, без нее не инициализируются Information Store и транспорт. Служба Information Store является основой для RPC, Replication, Assistants, Submission, Delivery, Throttling и MailboxReplication. Транспорт нужен для TransportLogSearch, Submission, Delivery и EdgeSync. Службы IIS обеспечивают клиентский доступ.
 
 Порядок запуска:
@@ -2399,9 +2519,11 @@ Test-ServiceHealth
 
 > [!NOTE]
 > Служба `MSExchangeEdgeSync` не запустится, пока подписка EDGE не создана. Это ожидаемо: служба поднимется после переподписки EDGE в разделе 8.1. Остальные службы должны быть в состоянии `Running`.
+
 ---
 #### 7.11.4. Действия, если служба не запускается
 ---
+
 PowerShell-командлет Start-Service не показывает причину отказа. Для получения текста ошибки использовать net start из командной строки.
 
 ```powershell
@@ -2440,9 +2562,11 @@ Restart-Computer -Force
 
 > [!IMPORTANT]
 > Переходить к проверке Extended Protection (раздел 7.12) только при запущенных службах ролей почтовых ящиков и клиентского доступа.
+
 ---
 ### 7.12. Проверка Extended Protection
 ---
+
 Значения должны совпадать с MAIL-2.
 
 ```powershell
@@ -2557,9 +2681,11 @@ Get-DatabaseAvailabilityGroup DAG01 -Status | fl Name, Servers, OperationalServe
 
 > [!IMPORTANT]
 > Без ключа `-Status` поля `OperationalServers` и `PrimaryActiveManager` не заполняются, так как командлет возвращает только конфигурацию из AD. Отсутствие значений без `-Status` не является признаком неисправности.
+
 ---
 ### 8.1. Переподписка EDGE
 ---
+
 На EDGE сформировать файл подписки.
 
 ```powershell
@@ -2593,9 +2719,11 @@ Start-Sleep -Seconds 60
 Test-EdgeSynchronization -FullCompareMode
 Get-SendConnector | ft Name, AddressSpaces, SourceTransportServers, Enabled
 ```
+
 ---
 ### 8.2. Ввод MAIL-1 в DAG
 ---
+
 ```powershell
 Add-DatabaseAvailabilityGroupServer -Identity DAG01 -MailboxServer SANDBOX-SANDBOX-MAIL-1
 Get-ClusterNode | ft Name, State
@@ -2604,9 +2732,11 @@ Get-DatabaseAvailabilityGroup DAG01 -Status | fl Servers, OperationalServers, Pr
 
 > [!NOTE]
 > Предупреждения о необходимости перезапуска службы банка данных являются информационными и не требуют немедленных действий.
+
 ---
 ### 8.3. Проверка состояния DAG
 ---
+
 ```powershell
 Get-DatabaseAvailabilityGroup DAG01 -Status | fl Name, Servers, OperationalServers, PrimaryActiveManager
 Test-ReplicationHealth
@@ -2616,9 +2746,11 @@ Test-ReplicationHealth выполняется отдельно на каждом
 
 > [!IMPORTANT]
 > Если какая-либо проверка не пройдена, анализировать именно ее результат, а не значения пустых полей командлета.
+
 ---
 ### 8.4. Добавление копий баз данных
 ---
+
 > [!IMPORTANT]
 > Добавлять копию по одной за раз, не одновременно.
 
@@ -2670,9 +2802,11 @@ Update-MailboxDatabaseCopy -Identity "DB_HDD_1\SANDBOX-SANDBOX-MAIL-1" -DeleteEx
 ```powershell
 Update-MailboxDatabaseCopy -Identity "DB_HDD_2\SANDBOX-SANDBOX-MAIL-1" -DeleteExistingFiles -Confirm:$false
 ```
+
 ---
 ### 8.5. Импорт и назначение сертификатов
 ---
+
 ```powershell
 Import-ExchangeCertificate -FileData ([byte[]]$(Get-Content -Path "C:\DISTRIB\Exchange\cmdlets.ru.pfx" -Encoding Byte -ReadCount 0)) -Password (Read-Host -AsSecureString)
 Get-ExchangeCertificate | ft Thumbprint, Subject, Services, NotAfter
@@ -2680,9 +2814,11 @@ Enable-ExchangeCertificate -Thumbprint <thumbprint> -Services IMAP, POP, IIS, SM
 ```
 
 При запросе подтверждения о перезаписи сертификата SMTP по умолчанию ответить утвердительно.
+
 ---
 ### 8.6. Распределение активных баз данных между серверами
 ---
+
 Цель: активная копия DB_HDD_1 на SANDBOX-MAIL-1, активная копия DB_HDD_2 на MAIL-2. Нагрузка распределяется, у каждой базы остается пассивная копия на втором сервере.
 
 > [!IMPORTANT]
@@ -2734,9 +2870,11 @@ Get-MailboxDatabaseCopyStatus | ft DatabaseName, Name, Status, ActiveDatabaseCop
 > Ожидается: DB_HDD_1 смонтирована на SANDBOX-MAIL-1 и активная копия SANDBOX-SANDBOX-MAIL-1, DB_HDD_2 смонтирована на MAIL-2 и активная копия SANDBOX-MAIL-2.
 > Пассивные копии на втором сервере имеют статус `Healthy`.
 > редпочтение активации определяет, на каком сервере база будет активирована после перезагрузки или автоматического переключения, поэтому предпочтение задается до перемещения активной копии.
+
 ---
 ### 8.7. Финальная проверка
 ---
+
 ```powershell
 Test-ReplicationHealth
 Get-DatabaseAvailabilityGroup DAG01 -Status | fl Servers, OperationalServers, PrimaryActiveManager
