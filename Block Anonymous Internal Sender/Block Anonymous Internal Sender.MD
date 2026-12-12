@@ -2,7 +2,7 @@
 
 <div align="center">
 
-# 🔐 Запрет отправки почты без авторизации в Exchange Server 2019
+# 🔐 Запрет отправки почты без авторизации в Exchange
 
 ![Exchange Server](https://img.shields.io/badge/Exchange-Server_2019-0078D4?style=for-the-badge&logo=microsoft-exchange&logoColor=white)
 ![Windows Server](https://img.shields.io/badge/Windows-Server-0078D4?style=for-the-badge&logo=windows&logoColor=white)
