@@ -313,8 +313,8 @@ Setup.exe /m:upgrade /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
----
 
+---
 ## 2. Общие принципы
 
 ### 2.1. Порядок работ
@@ -465,6 +465,7 @@ Resolve-DnsName mail.cmdlets.ru
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
 
 ## 3. Подготовка DAG перед обновлением MAIL-2
@@ -653,6 +654,7 @@ Get-ClusterNode | ft Name, State
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
 
 ## 4. Этап 1. Обновление MAIL-2 до CU15
@@ -1123,7 +1125,9 @@ Test-ServiceHealth
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
+
 ## 5. Этап 2. Восстановление EDGE до CU15
 
 Раздел приводит пограничный транспортный сервер к версии CU15. Применяется один из двух вариантов, одновременно они не выполняются.
@@ -1810,6 +1814,7 @@ Get-SendConnector | ft Name, AddressSpaces, SourceTransportServers, Enabled
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
 
 ## 6. Этап 3. Проверка почты до восстановления MAIL-1
@@ -1970,6 +1975,7 @@ Send-MailMessage -To "check-auth@verifier.port25.com" -From "<внутренни
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
 
 ## 7. Этап 4. Восстановление MAIL-1 на CU15
@@ -2538,6 +2544,7 @@ Get-PowerShellVirtualDirectory -Server SANDBOX-SANDBOX-MAIL-1 | ft Name, Extende
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
 
 ## 8. Этап 5. Переподписка EDGE, DAG, копии и распределение активных баз
@@ -2848,6 +2855,7 @@ Send-MailMessage -To "check-auth@verifier.port25.com" -From "<внутренни
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 
 </details>
+
 ---
 
 ## 9. Итоговое ожидаемое состояние
@@ -2861,6 +2869,7 @@ Get-MailboxDatabaseCopyStatus | ft DatabaseName, Name, Status, ActiveDatabaseCop
 > [!NOTE]
 > Ожидаемое состояние: DB_HDD_1 активна на SANDBOX-MAIL-1, DB_HDD_2 активна на MAIL-2, у каждой базы есть здоровая пассивная копия на втором сервере.
 > Оба сервера входят в `OperationalServers`, `PrimaryActiveManager` заполнен, все проверки Test-ReplicationHealth пройдены на обоих серверах, почта ходит в обе стороны, DKIM pass.
+
 ---
 
 ## 10. Типовые ошибки и решения
@@ -2886,6 +2895,7 @@ Get-MailboxDatabaseCopyStatus | ft DatabaseName, Name, Status, ActiveDatabaseCop
 | Предпочтение активации не меняется | Команда выполнена не на сервере PrimaryActiveManager, кэш AD | Повторить на сервере PrimaryActiveManager или указать контроллер домена явно |
 | Членство в DAG и копии вернулись после отката снапшота | Откат контроллера домена восстановил состояние AD | Повторно удалить копии баз и вывести сервер из DAG |
 | Кириллица в письме отображается знаками вопроса | Не указан параметр -Encoding в Send-MailMessage | Указывать -Encoding UTF8 при отправке тестовых сообщений |
+
 ---
 
 ## 11. Чек-лист восстановления
