@@ -2,7 +2,7 @@
 
 <div align="center">
     
-# Восстановление Exchange Server 2019 после утраты EDGE и MAIL-1
+# Восстановление Exchange после утраты EDGE и MAIL-1
 
 ![Exchange Server](https://img.shields.io/badge/Exchange-Server_2019-0078D4?style=for-the-badge&logo=microsoft-exchange&logoColor=white)
 ![Windows Server](https://img.shields.io/badge/Windows-Server-0078D4?style=for-the-badge&logo=windows&logoColor=white)
