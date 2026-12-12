@@ -123,6 +123,7 @@
 - [10. Типовые ошибки и решения](#10-типовые-ошибки-и-решения)
 - [11. Чек-лист восстановления](#11-чек-лист-восстановления)
 ---
+
 ## 1. Исходная ситуация и ключевое ограничение CU14
 
 Удалены (безвозвратно) виртуальные машины EDGE и SANDBOX-SANDBOX-MAIL-1. 
@@ -313,6 +314,7 @@ Setup.exe /m:upgrade /IAcceptExchangeServerLicenseTerms_DiagnosticDataOFF
 
 </details>
 ---
+
 ## 2. Общие принципы
 
 ### 2.1. Порядок работ
@@ -464,6 +466,7 @@ Resolve-DnsName mail.cmdlets.ru
 
 </details>
 ---
+
 ## 3. Подготовка DAG перед обновлением MAIL-2
 
 Перед обновлением сервера почтовых ящиков из DAG необходимо удалить недоступного члена (SANDBOX-MAIL-1) и его копии баз данных.
@@ -651,6 +654,7 @@ Get-ClusterNode | ft Name, State
 
 </details>
 ---
+
 ## 4. Этап 1. Обновление MAIL-2 до CU15
 
 ### 4.1. Зафиксировать исходное состояние
@@ -1807,6 +1811,7 @@ Get-SendConnector | ft Name, AddressSpaces, SourceTransportServers, Enabled
 
 </details>
 ---
+
 ## 6. Этап 3. Проверка почты до восстановления MAIL-1
 
 ### 6.1. Проверка EdgeSync
@@ -1966,6 +1971,7 @@ Send-MailMessage -To "check-auth@verifier.port25.com" -From "<внутренни
 
 </details>
 ---
+
 ## 7. Этап 4. Восстановление MAIL-1 на CU15
 
 ### 7.1. Требования к восстанавливаемой машине
@@ -2533,6 +2539,7 @@ Get-PowerShellVirtualDirectory -Server SANDBOX-SANDBOX-MAIL-1 | ft Name, Extende
 
 </details>
 ---
+
 ## 8. Этап 5. Переподписка EDGE, DAG, копии и распределение активных баз
 
 Перед операциями с DAG и копиями баз определить сервер `PrimaryActiveManager` и выполнять команды на нем.
@@ -2842,6 +2849,7 @@ Send-MailMessage -To "check-auth@verifier.port25.com" -From "<внутренни
 
 </details>
 ---
+
 ## 9. Итоговое ожидаемое состояние
 
 ```powershell
@@ -2854,6 +2862,7 @@ Get-MailboxDatabaseCopyStatus | ft DatabaseName, Name, Status, ActiveDatabaseCop
 > Ожидаемое состояние: DB_HDD_1 активна на SANDBOX-MAIL-1, DB_HDD_2 активна на MAIL-2, у каждой базы есть здоровая пассивная копия на втором сервере.
 > Оба сервера входят в `OperationalServers`, `PrimaryActiveManager` заполнен, все проверки Test-ReplicationHealth пройдены на обоих серверах, почта ходит в обе стороны, DKIM pass.
 ---
+
 ## 10. Типовые ошибки и решения
 
 | Ошибка | Причина | Решение |
@@ -2878,6 +2887,7 @@ Get-MailboxDatabaseCopyStatus | ft DatabaseName, Name, Status, ActiveDatabaseCop
 | Членство в DAG и копии вернулись после отката снапшота | Откат контроллера домена восстановил состояние AD | Повторно удалить копии баз и вывести сервер из DAG |
 | Кириллица в письме отображается знаками вопроса | Не указан параметр -Encoding в Send-MailMessage | Указывать -Encoding UTF8 при отправке тестовых сообщений |
 ---
+
 ## 11. Чек-лист восстановления
 
 - [ ] Определен путь восстановления (CU13 или CU15)
